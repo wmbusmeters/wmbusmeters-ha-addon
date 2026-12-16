@@ -1,3 +1,5 @@
+## 3.1.1.122 
+- Updated to version [3.1.1.122](https://github.com/wmbusmeters/wmbusmeters/commits/master)
 ## 3.1.1.119 
 - Updated to version [3.1.1.119](https://github.com/wmbusmeters/wmbusmeters/commits/master)
 ## 3.1.1.115 
