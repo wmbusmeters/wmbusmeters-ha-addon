@@ -279,6 +279,7 @@ then
 else
   if ! bashio::services.available "mqtt"; then
     bashio::log.warning "No internal MQTT service found or configured"
+    bashio::log.warning "Meter values and MQTT discovery will NOT be published. Install and start the Mosquitto broker add-on, or fill in 'Custom MQTT configuration' in the panel, then restart this add-on."
     MQTT_HOST="none"
   else
     bashio::log.info "MQTT service found, fetching credentials ..."
