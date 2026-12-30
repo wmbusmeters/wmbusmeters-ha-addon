@@ -1720,6 +1720,42 @@ def test_hook_log_lines(tmp):
         )
 
 
+def test_hook_without_broker(tmp):
+    """Without a broker run.sh leaves an empty, executable mosquitto_pub.sh. The hook
+    must say that nothing is published instead of running it (wmbusmeters#2233)."""
+    for addon in (EDGE, TEST):
+        run_text = (ROOT / addon / "run.sh").read_text()
+        check(
+            "will NOT be published" in run_text,
+            f"{addon}/run.sh warns that nothing is published without a broker",
+        )
+        block = _marked_block(addon, "send_meter_discovery.sh", "# BEGIN broker check", "# END broker check")
+        for label, content, publishes in (
+            ("an empty helper", "", False),
+            ("no helper", None, False),
+            ("a helper with a broker", "#!/bin/bash\n", True),
+        ):
+            ws = Path(tmp) / f"broker_{addon}_{label.replace(' ', '_')}"
+            ws.mkdir()
+            pub = ws / "mosquitto_pub.sh"
+            if content is not None:
+                pub.write_text(content)
+                pub.chmod(0o755)
+            script = (
+                _hook_log_block(addon)
+                + "\nNAME=Water\n"
+                + block.replace("/wmbusmeters/mosquitto_pub.sh", str(pub))
+                + "\necho PUBLISHING\n"
+            )
+            r = subprocess.run(["bash", "-c", script], capture_output=True, text=True)
+            check(r.returncode == 0, f"{addon}: the hook exits cleanly with {label}")
+            check(("PUBLISHING" in r.stdout) == publishes, f"{addon}: publishing with {label}: {publishes}")
+            check(
+                ("no MQTT broker configured" in r.stderr) != publishes,
+                f"{addon}: the missing broker is logged with {label}: {not publishes}",
+            )
+
+
 def test_panel_meter_cards(tmp):
     """Every meter is a card with its name in the title, and the first column of
     a meter has one width, so the "=" of every row is in the same place."""
@@ -1861,6 +1897,7 @@ def main():
         test_no_deprecated_bashio_names,
         test_telegramdetails_migration,
         test_hook_log_lines,
+        test_hook_without_broker,
         test_panel_meter_cards,
     ]
     with tempfile.TemporaryDirectory() as tmp:
