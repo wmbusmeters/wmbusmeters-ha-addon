@@ -71,9 +71,9 @@ fi
 
 # --- Generate discovery json using to-ha-transform.xslq
 
-xmq $TELEGRAM_FILE \
-    transform --stringparam="drv=$DRIVER_FILE" $SCRIPT_DIR/to-ha-discovery.xslq \
-    to-json | jq --sort-keys > $DISCOVERY_FILE
+xmq --permit-reading-files="$(dirname "$DRIVER_FILE"):$SCRIPT_DIR" $TELEGRAM_FILE \
+    :transform $SCRIPT_DIR/to-ha-discovery.xslq drv="$DRIVER_FILE" \
+    :to-json | jq --sort-keys > $DISCOVERY_FILE
 
 if [ "$3" != "" ]
 then
